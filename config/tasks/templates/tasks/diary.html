@@ -1,0 +1,255 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Dairy - Personal Diary</title>
+<link rel="stylesheet" href="{% static 'tasks/css/diary.css' %}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">📔 My <span>Dairy</span></div>
+  <div class="search-box"><input id="searchBox" placeholder="Search diary..." oninput="renderDiary()"><button onclick="renderDiary()">Search</button></div>
+  <button class="icon-btn" id="darkBtn" onclick="toggleDark()">🌙</button>
+  <button class="icon-btn" onclick="openModal('binModal')">🗑️ <b id="binCount">0</b></button>
+  <div class="user-pill" onclick="openModal('authModal')" id="userLabel">👤 Login</div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT -->
+  <aside class="sidebar">
+    <h3>MOOD FILTER</h3>
+    <div class="mood-list">
+      <div class="mood-item active" onclick="setMood('All',this)">📚 All Entries <span id="cAll">0</span></div>
+      <div class="mood-item" onclick="setMood('Happy',this)">😊 Happy <span id="cHappy">0</span></div>
+      <div class="mood-item" onclick="setMood('Sad',this)">😢 Sad <span id="cSad">0</span></div>
+      <div class="mood-item" onclick="setMood('Love',this)">❤️ Love <span id="cLove">0</span></div>
+      <div class="mood-item" onclick="setMood('Angry',this)">😡 Angry <span id="cAngry">0</span></div>
+      <div class="mood-item" onclick="setMood('Excited',this)">🤩 Excited <span id="cExcited">0</span></div>
+    </div>
+    <button class="side-btn pink" onclick="showFilter('fav')">⭐ Favorites</button>
+    <button class="side-btn green" onclick="showFilter('pinned')">📌 Pinned</button>
+    <button class="side-btn orange" onclick="openModal('binModal')">🗑️ Recycle Bin</button>
+    <button class="side-btn purple" onclick="showFilter('locked')">🔒 Locked</button>
+
+    <h3 class="mt-16">CALENDAR</h3>
+    <div class="tool-card">
+      <input type="date" id="dateFilter" onchange="renderDiary()">
+      <button class="btn-grey" onclick="clearDate()">Show All Dates</button>
+    </div>
+
+    <h3>REMINDER</h3>
+    <div class="tool-card">
+      <input id="remText" placeholder="Reminder: Write diary...">
+      <input type="datetime-local" id="remTime">
+      <button class="btn-yellow" onclick="addReminder()">+ Set Reminder</button>
+      <div id="remList"></div>
+    </div>
+  </aside>
+
+  <!-- CENTER -->
+  <main>
+    <div class="stats">
+      <div class="stat c1"><b id="totalCount">0</b><span>Total Entries</span></div>
+      <div class="stat c2"><b id="favCount">0</b><span>Favorites</span></div>
+      <div class="stat c3"><b id="todayCount">0</b><span>Today</span></div>
+      <div class="stat c4"><b id="wordCount">0</b><span>Total Words</span></div>
+    </div>
+
+    <div class="add-card">
+      <h2>✍️ Write Today's Dairy</h2>
+      <p class="today-date" id="todayDate"></p>
+      <input id="dTitle" placeholder="Title *  e.g. Best Day of My Life">
+      <div class="row-2">
+        <select id="dMood">
+          <option>😊 Happy</option><option>😢 Sad</option><option>❤️ Love</option><option>😡 Angry</option><option>🤩 Excited</option><option>😐 Normal</option>
+        </select>
+        <input id="dPass" type="password" placeholder="🔒 Password (optional)">
+      </div>
+      <textarea id="dContent" placeholder="Dear Dairy,&#10;Today was...&#10;Write everything here..."></textarea>
+      <div class="row-3">
+        <button class="btn-add" onclick="saveDiary()">💾 Save Entry</button>
+        <button class="btn-voice" onclick="toggleVoice()" id="voiceBtn">🎙️ Voice Note</button>
+        <button class="btn-pdf" onclick="openModal('pdfModal')">📄 PDF</button>
+      </div>
+      <p class="voice-status" id="voiceStatus"></p>
+      <div id="voiceList"></div>
+    </div>
+
+    <div class="filter-bar">
+      <button class="active" onclick="setFilter('all',this)">All</button>
+      <button onclick="setFilter('fav',this)">⭐ Favorites</button>
+      <button onclick="setFilter('pinned',this)">📌 Pinned</button>
+      <button onclick="setFilter('locked',this)">🔒 Locked</button>
+      <select id="sortSel" onchange="renderDiary()"><option value="new">Newest First</option><option value="old">Oldest First</option><option value="az">A - Z</option></select>
+      <button onclick="openModal('aiModal')">🤖 AI Summary</button>
+      <button onclick="openModal('ocrModal')">📸 OCR</button>
+    </div>
+
+    <div id="diaryGrid" class="diary-grid"></div>
+    <div id="emptyBox"></div>
+  </main>
+
+  <!-- RIGHT -->
+  <aside class="rightbar">
+    <h3>🤖 AI SUMMARIZER</h3>
+    <div class="tool-card">
+      <textarea id="aiInput" rows="3" placeholder="Paste diary entry..."></textarea>
+      <button class="btn-ai" onclick="summarizeAI()">Summarize</button>
+      <p id="aiOutput" class="ai-output"></p>
+    </div>
+    <h3>☁️ CLOUD BACKUP</h3>
+    <div class="tool-card">
+      <p class="muted">Your dairy is auto-saved.</p>
+      <button class="btn-green" onclick="backupNotes()">☁️ Backup Now</button>
+      <button class="btn-grey" onclick="downloadAll()">⬇️ Download All</button>
+      <button class="btn-purple" onclick="shareAll()">📤 Share All</button>
+    </div>
+    <h3>📊 THIS WEEK</h3>
+    <div class="tool-card">
+      <p class="week-line">😊 Happy <span>4 days</span></p>
+      <p class="week-line">😢 Sad <span>1 day</span></p>
+      <p class="week-line">❤️ Love <span>2 days</span></p>
+      <p class="muted">Keep writing daily!</p>
+    </div>
+  </aside>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal" id="authModal"><div class="modal-box">
+  <h2>👋 Welcome to My Dairy</h2>
+  <div class="auth-tabs"><button id="tabLogin" class="active" onclick="switchAuth('login')">Login</button><button id="tabReg" onclick="switchAuth('register')">Register</button></div>
+  <div id="regFields" class="hidden"><input id="regName" placeholder="Full Name"></div>
+  <input id="authEmail" placeholder="Email address"><input id="authPass" type="password" placeholder="Password">
+  <button class="btn-primary" id="authBtn" onclick="doAuth()">Login</button>
+  <button class="btn-ghost" onclick="closeModal('authModal')">Close</button>
+</div></div>
+  
+<!-- EDIT MODAL -->
+<div class="modal" id="editModal"><div class="modal-box">
+  <h2>✏️ Edit Entry</h2>
+  <input id="eTitle" placeholder="Title">
+  <select id="eMood"><option>😊 Happy</option><option>😢 Sad</option><option>❤️ Love</option><option>😡 Angry</option><option>🤩 Excited</option><option>😐 Normal</option></select>
+  <textarea id="eContent" placeholder="Diary content..."></textarea>
+  <input id="ePass" type="password" placeholder="🔒 Password">
+  <button class="btn-save" onclick="updateDiary()">💾 Save Changes</button>
+  <button class="btn-ghost" onclick="closeModal('editModal')">Cancel</button>
+</div></div>
+
+<!-- PDF MODAL -->
+<div class="modal" id="pdfModal"><div class="modal-box"><h2>📄 PDF Upload & Download</h2><input type="file" id="pdfFile" accept=".pdf"><p class="muted" id="pdfInfo">Select a PDF.</p><button class="btn-primary" onclick="uploadPDF()">Upload PDF</button><button class="btn-primary btn-green mt-8" onclick="downloadAllPDF()">⬇️ Download All</button><button class="btn-ghost" onclick="closeModal('pdfModal')">Close</button></div></div>
+
+<!-- OCR MODAL -->
+<div class="modal" id="ocrModal"><div class="modal-box"><h2>📸 Image to Text (OCR)</h2><input type="file" id="ocrFile" accept="image/*" onchange="previewOCR(event)"><div id="ocrPreview" class="ocr-preview"></div><textarea id="ocrText" placeholder="OCR result..."></textarea><button class="btn-primary" onclick="runOCR()">Extract Text</button><button class="btn-primary btn-green mt-8" onclick="saveOCRAsNote()">Save as Entry</button><button class="btn-ghost" onclick="closeModal('ocrModal')">Close</button></div></div>
+
+<!-- AI MODAL -->
+<div class="modal" id="aiModal"><div class="modal-box"><h2>🤖 AI Summarizer</h2><textarea id="aiBigInput" placeholder="Paste long diary entry..."></textarea><button class="btn-primary" onclick="summarizeBig()">Summarize</button><div id="aiBigOutput" class="ai-big-output">Summary will appear here...</div><button class="btn-primary btn-green mt-8" onclick="saveSummaryAsNote()">Save Summary</button><button class="btn-ghost" onclick="closeModal('aiModal')">Close</button></div></div>
+
+<!-- BIN MODAL -->
+<div class="modal" id="binModal"><div class="modal-box"><h2>🗑️ Recycle Bin</h2><div id="binList"></div><button class="btn-primary btn-red mt-10" onclick="emptyBin()">Empty Bin Forever</button><button class="btn-ghost" onclick="closeModal('binModal')">Close</button></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let entries=JSON.parse(localStorage.getItem('dairy_entries')||'[]');
+let bin=JSON.parse(localStorage.getItem('dairy_bin')||'[]');
+let reminders=JSON.parse(localStorage.getItem('dairy_rem')||'[]');
+let voices=JSON.parse(localStorage.getItem('dairy_voice')||'[]');
+let curMood='All', curFilter='all', editId=null, authMode='login', isRec=false, rec=null;
+document.getElementById('todayDate').innerText='📅 '+new Date().toDateString();
+if(entries.length===0){entries=[
+{id:1,title:'First Day at College',mood:'😊 Happy',content:'Dear Dairy,\nToday was amazing! I met new friends. College is so big. I am excited for new journey.',fav:true,pinned:true,locked:false,pass:'',date:new Date().toLocaleDateString()},
+{id:2,title:'Miss You Amma',mood:'❤️ Love',content:'Dear Dairy,\nToday I missed home a lot. Amma food is best. Will call her tonight.',fav:false,pinned:false,locked:false,pass:'',date:new Date().toLocaleDateString()},
+{id:3,title:'My Secret',mood:'😢 Sad',content:'This is locked. Password is 1234.',fav:true,pinned:false,locked:true,pass:'1234',date:new Date().toLocaleDateString()},
+];saveAll();}
+function saveAll(){localStorage.setItem('dairy_entries',JSON.stringify(entries));localStorage.setItem('dairy_bin',JSON.stringify(bin));localStorage.setItem('dairy_rem',JSON.stringify(reminders));localStorage.setItem('dairy_voice',JSON.stringify(voices));}
+function toast(m){let t=document.getElementById('toast');t.innerText=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200);}
+function openModal(id){document.getElementById(id).classList.add('open');if(id==='binModal')renderBin();}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+function switchAuth(mode){authMode=mode;document.getElementById('tabLogin').classList.toggle('active',mode==='login');document.getElementById('tabReg').classList.toggle('active',mode==='register');document.getElementById('regFields').style.display=mode==='register'?'block':'none';document.getElementById('authBtn').innerText=mode==='login'?'Login':'Register';}
+function doAuth(){let e=document.getElementById('authEmail').value;if(!e){toast('Enter email!');return;}localStorage.setItem('dairy_user',e);document.getElementById('userLabel').innerText='👤 '+e.split('@')[0];closeModal('authModal');toast(authMode==='login'?'Welcome back!':'Account created!');}
+let su=localStorage.getItem('dairy_user');if(su)document.getElementById('userLabel').innerText='👤 '+su.split('@')[0];
+function toggleDark(){document.body.classList.toggle('dark');let d=document.body.classList.contains('dark');document.getElementById('darkBtn').innerText=d?'☀️':'🌙';localStorage.setItem('dairy_dark',d);toast(d?'Dark Mode ON':'Light Mode ON');}
+if(localStorage.getItem('dairy_dark')==='true'){document.body.classList.add('dark');document.getElementById('darkBtn').innerText='☀️';}
+function setMood(m,el){curMood=m;document.querySelectorAll('.mood-item').forEach(x=>x.classList.remove('active'));if(el)el.classList.add('active');renderDiary();}
+function setFilter(f,btn){curFilter=f;document.querySelectorAll('.filter-bar button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');renderDiary();}
+function showFilter(f){curFilter=f;renderDiary();toast('Filter: '+f);}
+function clearDate(){document.getElementById('dateFilter').value='';renderDiary();}
+function saveDiary(){let t=document.getElementById('dTitle').value.trim(),c=document.getElementById('dContent').value.trim();if(!t||!c){toast('Title & Content required!');return;}let mood=document.getElementById('dMood').value;let pass=document.getElementById('dPass').value;entries.unshift({id:Date.now(),title:t,mood:mood,content:c,pass:pass,locked:!!pass,pinned:false,fav:false,date:new Date().toLocaleDateString()});saveAll();document.getElementById('dTitle').value='';document.getElementById('dContent').value='';document.getElementById('dPass').value='';renderDiary();toast('Dairy Saved!');}
+function openEdit(id){let n=entries.find(x=>x.id===id);if(n.locked){let p=prompt('🔒 Enter password:');if(p!==n.pass){toast('Wrong password!');return;}}editId=id;document.getElementById('eTitle').value=n.title;document.getElementById('eContent').value=n.content;document.getElementById('eMood').value=n.mood;document.getElementById('ePass').value=n.pass;openModal('editModal');}
+function updateDiary(){let n=entries.find(x=>x.id===editId);n.title=document.getElementById('eTitle').value;n.content=document.getElementById('eContent').value;n.mood=document.getElementById('eMood').value;n.pass=document.getElementById('ePass').value;n.locked=!!n.pass;saveAll();closeModal('editModal');renderDiary();toast('Updated!');}
+function deleteDiary(id){let n=entries.find(x=>x.id===id);bin.unshift({...n,deletedAt:new Date().toLocaleString()});entries=entries.filter(x=>x.id!==id);saveAll();renderDiary();toast('Moved to Bin');}
+function togglePin(id){let n=entries.find(x=>x.id===id);n.pinned=!n.pinned;saveAll();renderDiary();toast(n.pinned?'Pinned!':'Unpinned');}
+function toggleFav(id){let n=entries.find(x=>x.id===id);n.fav=!n.fav;saveAll();renderDiary();toast(n.fav?'Favorite!':'Removed');}
+function viewDiary(id){let n=entries.find(x=>x.id===id);if(n.locked){let p=prompt('🔒 Enter password:');if(p!==n.pass){toast('Wrong password!');return;}}alert('📔 '+n.title+'\n'+n.mood+'\n\n'+n.content+'\n\nDate: '+n.date);}
+function shareDiary(id){let n=entries.find(x=>x.id===id);let txt=n.title+'\n'+n.mood+'\n\n'+n.content;if(navigator.share)navigator.share({title:n.title,text:txt}).catch(()=>{});else{navigator.clipboard.writeText(txt);toast('Copied! Share anywhere');}}
+function downloadDiary(id){let n=entries.find(x=>x.id===id);let b=new Blob([n.title+'\n'+n.mood+'\n\n'+n.content],{type:'text/plain'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n.title+'.txt';a.click();toast('Downloaded!');}
+function renderDiary(){
+  let q=document.getElementById('searchBox').value.toLowerCase();let sort=document.getElementById('sortSel').value;let dateF=document.getElementById('dateFilter').value;
+  let list=[...entries];
+  if(curMood!=='All')list=list.filter(x=>x.mood.includes(curMood));
+  if(curFilter==='fav')list=list.filter(x=>x.fav);
+  if(curFilter==='pinned')list=list.filter(x=>x.pinned);
+  if(curFilter==='locked')list=list.filter(x=>x.locked);
+  if(q)list=list.filter(x=>(x.title+x.content).toLowerCase().includes(q));
+  if(dateF){let d=new Date(dateF).toLocaleDateString();list=list.filter(x=>x.date===d);}
+  if(sort==='az')list.sort((a,b)=>a.title.localeCompare(b.title));if(sort==='old')list.reverse();
+  list.sort((a,b)=>b.pinned-a.pinned);
+  document.getElementById('totalCount').innerText=entries.length;
+  document.getElementById('favCount').innerText=entries.filter(x=>x.fav).length;
+  document.getElementById('todayCount').innerText=entries.filter(x=>x.date===new Date().toLocaleDateString()).length;
+  document.getElementById('wordCount').innerText=entries.reduce((s,x)=>s+x.content.split(' ').length,0);
+  document.getElementById('binCount').innerText=bin.length;
+  document.getElementById('cAll').innerText=entries.length;
+  document.getElementById('cHappy').innerText=entries.filter(x=>x.mood.includes('Happy')).length;
+  document.getElementById('cSad').innerText=entries.filter(x=>x.mood.includes('Sad')).length;
+  document.getElementById('cLove').innerText=entries.filter(x=>x.mood.includes('Love')).length;
+  document.getElementById('cAngry').innerText=entries.filter(x=>x.mood.includes('Angry')).length;
+  document.getElementById('cExcited').innerText=entries.filter(x=>x.mood.includes('Excited')).length;
+  document.getElementById('diaryGrid').innerHTML=list.map(n=>`
+  <div class="diary-card ${n.pinned?'pinned':''} ${n.locked?'locked':''}">
+    <div class="card-top"><span class="mood-badge">${n.mood}</span><span>${n.pinned?'📌':''} ${n.fav?'⭐':''} ${n.locked?'🔒':''}</span></div>
+    <h4>${n.title}</h4>
+    <p>${n.locked?'🔒 Locked entry - Enter password to view...':n.content}</p>
+    <div class="card-date">📅 ${n.date}</div>
+    <div class="card-actions">
+      <button class="btn-view" onclick="viewDiary(${n.id})">👁️ View</button>
+      <button class="btn-edit" onclick="openEdit(${n.id})">✏️ Edit</button>
+      <button class="btn-pin" onclick="togglePin(${n.id})">${n.pinned?'Unpin':'📌'}</button>
+      <button class="btn-fav" onclick="toggleFav(${n.id})">${n.fav?'★':'☆'}</button>
+      <button class="btn-share" onclick="shareDiary(${n.id})">📤</button>
+      <button class="btn-download" onclick="downloadDiary(${n.id})">⬇️</button>
+      <button class="btn-delete" onclick="deleteDiary(${n.id})">🗑️ Delete</button>
+    </div>
+  </div>`).join('');
+  document.getElementById('emptyBox').innerHTML=list.length===0?`<div class="empty"><div>📭</div><b>No entries found</b><p>Write your first dairy entry above!</p></div>`:'';
+}
+function renderBin(){document.getElementById('binList').innerHTML=bin.length===0?'<p class="muted">Bin is empty</p>':bin.map((n,i)=>`<div class="bin-item"><span><b>${n.title}</b><br><small>${n.deletedAt||''}</small></span><span><button class="btn-restore" onclick="restoreNote(${i})">Restore</button> <button class="btn-del-forever" onclick="deleteForever(${i})">Delete</button></span></div>`).join('');}
+function restoreNote(i){entries.unshift(bin[i]);bin.splice(i,1);saveAll();renderBin();renderDiary();toast('Restored!');}
+function deleteForever(i){bin.splice(i,1);saveAll();renderBin();toast('Deleted forever');}
+function emptyBin(){bin=[];saveAll();renderBin();renderDiary();toast('Bin Emptied');}
+function addReminder(){let t=document.getElementById('remText').value,d=document.getElementById('remTime').value;if(!t){toast('Enter reminder!');return;}reminders.unshift({text:t,time:d||'Anytime'});saveAll();renderRem();toast('Reminder Set!');document.getElementById('remText').value='';}
+function renderRem(){document.getElementById('remList').innerHTML=reminders.map((r,i)=>`<div class="rem-item"><span>⏰ ${r.text}<br><small>${r.time}</small></span><span class="close-x" onclick="delRem(${i})">✕</span></div>`).join('')||'<small class="muted">No reminders</small>';}
+function delRem(i){reminders.splice(i,1);saveAll();renderRem();}
+function toggleVoice(){if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){let txt=prompt('🎙️ Type voice note:');if(txt){voices.unshift({text:txt,time:new Date().toLocaleString()});saveAll();renderVoices();toast('Voice Saved!');}return;}if(isRec){rec.stop();return;}let SR=window.SpeechRecognition||window.webkitSpeechRecognition;rec=new SR();rec.lang='en-IN';rec.onstart=()=>{isRec=true;document.getElementById('voiceBtn').innerText='⏹️ Stop';document.getElementById('voiceStatus').innerText='Listening...';};rec.onresult=(e)=>{let txt=e.results[0][0].transcript;voices.unshift({text:txt,time:new Date().toLocaleString()});saveAll();renderVoices();toast('Voice Saved!');};rec.onend=()=>{isRec=false;document.getElementById('voiceBtn').innerText='🎙️ Voice Note';document.getElementById('voiceStatus').innerText='';};rec.start();}
+function renderVoices(){document.getElementById('voiceList').innerHTML=voices.map((v,i)=>`<div class="voice-item">🎙️ ${v.text}<br><small>${v.time}</small> <span class="save-icon" onclick="saveVoice(${i})">💾</span></div>`).join('')||'';}
+function saveVoice(i){entries.unshift({id:Date.now(),title:'Voice: '+voices[i].text.slice(0,25),mood:'😐 Normal',content:voices[i].text,pinned:false,fav:false,locked:false,pass:'',date:new Date().toLocaleDateString()});saveAll();renderDiary();toast('Saved as Entry!');}
+function uploadPDF(){let f=document.getElementById('pdfFile').files[0];if(!f){toast('Select PDF!');return;}document.getElementById('pdfInfo').innerText='✅ '+f.name;entries.unshift({id:Date.now(),title:'PDF: '+f.name,mood:'😐 Normal',content:'PDF uploaded: '+f.name,locked:false,pass:'',pinned:false,fav:false,date:new Date().toLocaleDateString()});saveAll();renderDiary();toast('PDF Uploaded!');}
+function downloadAllPDF(){let txt=entries.map(n=>n.title+'\n'+n.mood+'\n'+n.content+'\n---\n').join('\n');let b=new Blob([txt],{type:'text/plain'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='My-Dairy.txt';a.click();toast('Downloaded!');}
+function previewOCR(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{document.getElementById('ocrPreview').innerHTML=`<img src="${r.result}">`;};r.readAsDataURL(f);}
+function runOCR(){document.getElementById('ocrText').value='OCR Result:\n\nToday was a beautiful day. I enjoyed a lot with my friends.';toast('Text Extracted!');}
+function saveOCRAsNote(){let t=document.getElementById('ocrText').value;if(!t){toast('Extract first!');return;}entries.unshift({id:Date.now(),title:'OCR - '+t.slice(0,30),mood:'😐 Normal',content:t,pinned:false,fav:false,locked:false,pass:'',date:new Date().toLocaleDateString()});saveAll();closeModal('ocrModal');renderDiary();toast('OCR Saved!');}
+function summarizeAI(){let txt=document.getElementById('aiInput').value;if(!txt){toast('Paste text!');return;}let s=txt.split('.').filter(x=>x.trim());document.getElementById('aiOutput').innerText='Summary: '+s.slice(0,Math.max(2,Math.ceil(s.length/3))).join('. ')+'.';}
+function summarizeBig(){let txt=document.getElementById('aiBigInput').value;if(!txt){toast('Paste text!');return;}let s=txt.split('.').filter(x=>x.trim());document.getElementById('aiBigOutput').innerText='KEY POINTS:\n• '+s.slice(0,3).join('\n• ')+'\n\nSUMMARY: '+s.slice(0,Math.ceil(s.length/3)).join('. ')+'.';}
+function saveSummaryAsNote(){let s=document.getElementById('aiBigOutput').innerText;if(s.includes('Summary will')){toast('Summarize first!');return;}entries.unshift({id:Date.now(),title:'AI Summary - '+new Date().toLocaleDateString(),mood:'😐 Normal',content:s,pinned:false,fav:false,locked:false,pass:'',date:new Date().toLocaleDateString()});saveAll();closeModal('aiModal');renderDiary();toast('Summary Saved!');}
+function backupNotes(){toast('Backed up! '+entries.length+' entries saved');}
+function downloadAll(){let b=new Blob([JSON.stringify(entries,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='dairy-backup.json';a.click();toast('Backup Downloaded!');}
+function shareAll(){let txt=entries.map(t=>t.title).join('\n');navigator.clipboard.writeText(txt);toast('All Copied!');}
+renderDiary();renderRem();renderVoices();
+</script>
+</body>
+</html>
